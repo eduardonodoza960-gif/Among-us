@@ -1,0 +1,34 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extrair o .zip do projeto
+        run: |
+          mkdir -p proj
+          for z in ./*.zip; do unzip -q -o "$z" -d proj; done
+          GRADLE_FILE=$(find proj -name build.gradle | head -n 1)
+          echo "PROJ=$(dirname "$GRADLE_FILE")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.12
+
+      - name: Compilar
+        working-directory: ${{ env.PROJ }}
+        run: gradle build --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amongus-mod
+          path: ${{ env.PROJ }}/build/libs/*.jar
